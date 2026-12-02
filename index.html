@@ -482,10 +482,10 @@
     });
   });
 
-  // Shrobon AI website widget (inbox: BRAC Bank Website Demo, staging account 29)
+  // Shrobon AI website widget (inbox 767 "BRAC Bank Website Demo", production account 270)
   window.chatwootSettings = { position: "right", type: "expanded_bubble", launcherTitle: "Ask BRAC Bank AI", locale: "en" };
   (function(d,t) {
-    var BASE_URL="https://stg-enterprise.shrobon.com";
+    var BASE_URL="https://enterprise.shrobon.com";
     var g=d.createElement(t),s=d.getElementsByTagName(t)[0];
     g.src=BASE_URL+"/packs/js/sdk.js";
     g.defer = true;
@@ -493,7 +493,7 @@
     s.parentNode.insertBefore(g,s);
     g.onload=function(){
       window.chatwootSDK.run({
-        websiteToken: 'kyxc6UQEUr7E3NQaBJf9E3BC',
+        websiteToken: 'YZGDjjtiLYuvHi9uie22fWYX',
         baseUrl: BASE_URL
       })
     }
