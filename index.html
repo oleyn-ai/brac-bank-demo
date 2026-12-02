@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BRAC Bank | AI Assistant Demo</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Demonstration website showing the Shrobon AI assistant answering BRAC Bank customer questions. Not the official BRAC Bank website.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#012C60; --navy-2:#023A7C; --blue:#0267DF; --blue-soft:#C7DEFF; --sky:#8DC1FE;
+    --mist:#EEF3FA; --line:#D3DDEB; --ink:#0F2338; --muted:#4A5E6D; --muted-2:#637D92;
+    --orange:#EF6D2B; --pink:#EF5F96; --teal:#47B3A4;
+    --r:10px; --wrap:1180px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:"Helvetica Neue",Inter,Arial,sans-serif;color:var(--ink);background:#fff;line-height:1.55;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:transparent;overflow-x:hidden}
+  .brand,.btn,.brand .word{white-space:nowrap}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:var(--wrap);margin:0 auto;padding:0 24px}
+  svg{display:block}
+
+  /* demo strip */
+  .demo-strip{background:#FFF4EC;color:#7A3410;font-size:13px;text-align:center;padding:7px 16px;border-bottom:1px solid #F6D5C1}
+  .demo-strip b{font-weight:700}
+
+  /* utility bar */
+  .util{border-bottom:1px solid var(--line);font-size:13.5px;color:var(--muted)}
+  .util .wrap{display:flex;justify-content:space-between;align-items:center;height:40px}
+  .util .seg a{margin-right:22px;padding:10px 0;font-weight:500}
+  .util .seg a.on{color:var(--blue);border-bottom:2px solid var(--blue)}
+  .util .right{display:flex;gap:22px;align-items:center}
+  .util .right span{display:flex;align-items:center;gap:7px;font-weight:600;color:var(--navy)}
+  .util .right svg{width:15px;height:15px;color:var(--blue)}
+
+  /* header */
+  header.main{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line)}
+  header.main .wrap{display:flex;align-items:center;height:72px;gap:40px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand .word{font-weight:800;letter-spacing:.04em;font-size:22px;color:var(--navy)}
+  .brand .word i{font-style:normal;color:var(--blue)}
+  .brand .tag{font-size:10.5px;font-weight:700;color:var(--orange);border:1.5px solid var(--orange);border-radius:4px;padding:1px 6px;letter-spacing:.06em}
+  nav.links{display:flex;gap:28px;font-size:15px;font-weight:500;color:var(--ink)}
+  nav.links a:hover{color:var(--blue)}
+  .hdr-cta{margin-left:auto}
+  .btn{display:inline-flex;align-items:center;gap:9px;font-weight:600;font-size:15px;border-radius:999px;padding:12px 22px;cursor:pointer;border:0;font-family:inherit;transition:background .15s,color .15s}
+  .btn svg{width:18px;height:18px}
+  .btn-blue{background:var(--blue);color:#fff}
+  .btn-blue:hover{background:#0157BD}
+  .btn-white{background:#fff;color:var(--navy)}
+  .btn-white:hover{background:var(--blue-soft)}
+  .btn-line{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.55)}
+  .btn-line:hover{border-color:#fff}
+
+  /* hero */
+  .hero{background:var(--navy);color:#fff;position:relative;overflow:hidden}
+  .hero .arc{position:absolute;border-radius:50%;border:70px solid var(--navy-2);width:820px;height:820px;right:-240px;top:-260px}
+  .hero .arc.two{border-width:2px;border-color:rgba(141,193,254,.35);width:560px;height:560px;right:-40px;top:-60px}
+  .hero .wrap{position:relative;display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center;padding-top:84px;padding-bottom:140px}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.14em;color:var(--sky);margin-bottom:18px}
+  .hero h1{font-size:64px;line-height:1.02;font-weight:800;letter-spacing:-.01em}
+  .hero h1 span{display:block;color:var(--sky)}
+  .hero p.lead{font-size:19px;color:#D7E5F7;max-width:520px;margin:22px 0 34px}
+  .hero .ctas{display:flex;gap:14px;flex-wrap:wrap}
+
+  /* card visual */
+  .cardvis{position:relative;height:330px}
+  .ccard{position:absolute;width:340px;height:214px;border-radius:16px;padding:24px;color:#fff;box-shadow:0 30px 60px rgba(0,0,0,.35)}
+  .ccard.back{background:linear-gradient(135deg,#0E4C96,#0267DF);right:0;top:0;transform:rotate(8deg)}
+  .ccard.front{background:linear-gradient(135deg,#071B36,#0B2F5E);left:10px;top:96px;transform:rotate(-5deg);border:1px solid rgba(255,255,255,.12)}
+  .ccard .nm{font-weight:800;letter-spacing:.06em;font-size:15px}
+  .ccard .chip{width:44px;height:32px;border-radius:6px;background:linear-gradient(135deg,#E8C97A,#B8913F);margin:30px 0 22px}
+  .ccard .num{font-size:17px;letter-spacing:.18em;font-weight:500;opacity:.92}
+  .ccard .row{display:flex;justify-content:space-between;align-items:flex-end;margin-top:14px;font-size:11px;letter-spacing:.08em;opacity:.8}
+  .ccard .tier{position:absolute;right:22px;top:22px;font-size:11px;letter-spacing:.14em;font-weight:700;color:var(--sky)}
+
+  /* needs bar */
+  .needs{position:relative;z-index:2;margin-top:-72px}
+  .needs .box{background:#fff;border-radius:14px;box-shadow:0 18px 40px rgba(1,44,96,.13);display:grid;grid-template-columns:repeat(5,1fr)}
+  .needs a{display:flex;flex-direction:column;align-items:center;gap:12px;padding:28px 10px;font-weight:600;color:var(--navy);border-right:1px solid var(--line)}
+  .needs a:last-child{border-right:0}
+  .needs a:hover{background:var(--mist)}
+  .needs .ic{width:52px;height:52px;border-radius:50%;background:var(--mist);display:grid;place-items:center;color:var(--blue)}
+  .needs .ic svg{width:26px;height:26px}
+  .needs small{display:block;font-size:12px;letter-spacing:.14em;color:var(--muted-2);font-weight:700;text-align:center;padding-top:18px}
+
+  /* sections */
+  section{padding:96px 0}
+  .sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:40px}
+  .sec-head h2{font-size:40px;line-height:1.08;font-weight:800;color:var(--navy);letter-spacing:-.01em}
+  .sec-head h2 span{display:block;color:var(--blue)}
+  .sec-head p{max-width:440px;color:var(--muted);font-size:16.5px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
+  .tile{border:1px solid var(--line);border-radius:var(--r);padding:28px;background:#fff;display:flex;flex-direction:column;gap:12px}
+  .tile .bar{width:36px;height:4px;border-radius:4px}
+  .tile h3{font-size:20px;color:var(--navy);font-weight:700}
+  .tile p{color:var(--muted);font-size:15px;flex:1}
+  .tile .more{color:var(--blue);font-weight:600;font-size:14.5px;display:inline-flex;gap:6px;align-items:center}
+  .tile .more svg{width:15px;height:15px}
+
+  .tint{background:var(--mist)}
+
+  /* cards section */
+  .cards-band{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+  .cards-band ul{list-style:none;display:grid;gap:14px;margin:26px 0 30px}
+  .cards-band li{display:flex;gap:14px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px 20px}
+  .cards-band li b{display:block;color:var(--navy);font-size:16.5px}
+  .cards-band li span{color:var(--muted);font-size:14.5px}
+  .dot{flex:0 0 10px;height:10px;border-radius:50%;margin-top:7px}
+  .ask-card{background:var(--navy);color:#fff;border-radius:16px;padding:36px}
+  .ask-card h3{font-size:26px;line-height:1.2;margin-bottom:10px}
+  .ask-card p{color:#C9DAF0;margin-bottom:24px}
+  .chips{display:flex;flex-wrap:wrap;gap:10px}
+  .chip{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:9px 16px;font-size:14.5px;cursor:pointer;font-family:inherit}
+  .chip:hover{background:rgba(255,255,255,.16)}
+  .chip.light{background:#fff;color:var(--navy);border-color:var(--line)}
+  .chip.light:hover{border-color:var(--blue);color:var(--blue)}
+
+  /* premium */
+  .premium{background:linear-gradient(180deg,#071B36 0%,#012C60 100%);color:#fff}
+  .premium .sec-head h2{color:#fff}
+  .premium .sec-head h2 span{color:var(--sky)}
+  .premium .sec-head p{color:#C9DAF0}
+  .priv{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:56px}
+  .priv div{border:1px solid rgba(255,255,255,.16);border-radius:var(--r);padding:22px;font-weight:600;font-size:16px}
+  .priv div small{display:block;font-weight:400;color:#AFC6E3;font-size:13.5px;margin-top:6px}
+  .props{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:56px}
+  .props span{background:rgba(141,193,254,.14);color:#DCEBFF;border-radius:999px;padding:8px 16px;font-size:14px;font-weight:500}
+  .lounge-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;gap:16px;flex-wrap:wrap}
+  .lounge-head h3{font-size:24px}
+  .seg-ctl{display:flex;background:rgba(255,255,255,.08);border-radius:999px;padding:4px}
+  .seg-ctl button{background:transparent;border:0;color:#C9DAF0;font-family:inherit;font-size:14px;font-weight:600;padding:8px 18px;border-radius:999px;cursor:pointer}
+  .seg-ctl button.on{background:#fff;color:var(--navy)}
+  .lounges{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .lounge{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:var(--r);padding:18px 20px}
+  .lounge b{display:block;font-size:15.5px}
+  .lounge span{display:block;color:#AFC6E3;font-size:13.5px;margin-top:4px}
+  .lounge em{font-style:normal;font-size:11.5px;font-weight:700;letter-spacing:.1em;color:var(--sky)}
+  .lounge-note{margin-top:22px;color:#AFC6E3;font-size:14px}
+
+  /* astha */
+  .astha{display:grid;grid-template-columns:.9fr 1.1fr;gap:56px;align-items:center}
+  .phone{width:250px;height:500px;border-radius:38px;background:#0B1B30;padding:12px;margin:0 auto;box-shadow:0 30px 60px rgba(1,44,96,.25)}
+  .phone .scr{height:100%;border-radius:28px;background:linear-gradient(180deg,#0267DF 0%,#012C60 60%);padding:26px 18px;color:#fff;display:flex;flex-direction:column;gap:14px}
+  .phone .bal{background:rgba(255,255,255,.12);border-radius:14px;padding:16px}
+  .phone .bal small{font-size:11px;opacity:.8;letter-spacing:.08em}
+  .phone .bal div{font-size:24px;font-weight:700;margin-top:4px}
+  .phone .acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .phone .acts span{background:#fff;color:var(--navy);border-radius:12px;font-size:10.5px;font-weight:600;text-align:center;padding:12px 4px}
+  .phone .ttl{font-weight:800;letter-spacing:.06em}
+  .checks{list-style:none;display:grid;gap:12px;margin:24px 0 30px}
+  .checks li{display:flex;gap:12px;color:var(--muted);font-size:16px}
+  .checks svg{flex:0 0 20px;width:20px;height:20px;color:var(--teal);margin-top:2px}
+
+  /* contact */
+  .contact{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+  .contact .tile b{font-size:28px;color:var(--navy)}
+
+  footer{background:#071B36;color:#AFC6E3;font-size:14px;padding:56px 0 28px}
+  footer .cols{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:32px;margin-bottom:40px}
+  footer h4{color:#fff;font-size:14px;margin-bottom:14px;letter-spacing:.04em}
+  footer li{list-style:none;margin-bottom:8px}
+  .demo-note{border-top:1px solid rgba(255,255,255,.12);padding-top:22px;display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;font-size:13px}
+  .demo-note .badge{color:#FFD7BF;font-weight:700}
+
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:all .25s;z-index:99}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media (max-width:960px){
+    nav.links{display:none}
+    .hero .wrap,.cards-band,.astha{grid-template-columns:1fr}
+    .hero h1{font-size:46px}
+    .cardvis{display:none}
+    .needs .box{grid-template-columns:repeat(3,1fr)}
+    .grid3,.grid4,.priv,.lounges,.contact{grid-template-columns:1fr 1fr}
+    footer .cols{grid-template-columns:1fr 1fr}
+  }
+  @media (max-width:600px){
+    .wrap{padding:0 18px}
+    .demo-strip{font-size:12px;padding:6px 12px}
+    .util .seg{display:none}
+    .util .wrap{justify-content:flex-end}
+    header.main .wrap{height:60px;gap:12px}
+    .brand .word{font-size:19px}
+    .brand .tag{font-size:9.5px;padding:0 5px}
+    .hdr-cta .btn{padding:9px 14px;font-size:14px}
+    .hdr-cta .btn svg{width:16px;height:16px}
+    .hero .wrap{padding-top:44px;padding-bottom:104px;gap:0}
+    .hero .arc{width:520px;height:520px;border-width:48px;right:-260px;top:-140px}
+    .hero .arc.two{display:none}
+    .eyebrow{font-size:11.5px;margin-bottom:12px}
+    .hero h1{font-size:40px}
+    .hero p.lead{font-size:16px;margin:16px 0 26px}
+    .hero .ctas .btn{flex:1 1 auto;justify-content:center}
+    .needs{margin-top:-64px}
+    .needs .box{grid-template-columns:repeat(5,1fr);border-radius:12px}
+    .needs a{padding:16px 2px 14px;gap:8px;font-size:11.5px;border-right:0}
+    .needs .ic{width:40px;height:40px}
+    .needs .ic svg{width:20px;height:20px}
+    .needs small{padding-top:12px;font-size:11px}
+    section{padding:60px 0}
+    .sec-head{flex-direction:column;align-items:flex-start;gap:12px;margin-bottom:26px}
+    .sec-head h2{font-size:30px}
+    .sec-head p{font-size:15.5px}
+    .grid3,.grid4,.lounges,.contact{grid-template-columns:1fr;gap:14px}
+    .tile{padding:22px}
+    .cards-band{gap:28px}
+    .ask-card{padding:26px 22px}
+    .ask-card h3{font-size:22px}
+    .chip{font-size:14px;text-align:left}
+    .priv{grid-template-columns:1fr 1fr;gap:10px;margin-bottom:32px}
+    .priv div{padding:16px 14px;font-size:14.5px}
+    .priv div small{font-size:12.5px}
+    .props{margin-bottom:36px}
+    .props span{font-size:13px;padding:7px 13px}
+    .lounge-head h3{font-size:21px}
+    .lounges{gap:10px}
+    .lounge{padding:12px 14px}
+    .lounge b{font-size:15px}
+    .lounge span{font-size:13px;margin-top:2px}
+    .astha .phone{display:none}
+    .contact .tile b{font-size:26px}
+    footer{padding:44px 0 96px}
+    footer .cols{gap:24px}
+    .demo-note{flex-direction:column;gap:10px}
+    .toast{bottom:96px;max-width:calc(100% - 32px);text-align:center;border-radius:14px}
+  }
+  @media (max-width:360px){
+    .hero h1{font-size:35px}
+    .needs a{font-size:10.5px}
+  }
+</style>
+</head>
+<body>
+
+<div class="demo-strip"><b>Demonstration site.</b> Built by Oleyn to show the Shrobon AI assistant. This is not the official BRAC Bank website.</div>
+
+<div class="util">
+  <div class="wrap">
+    <div class="seg"><a class="on" href="#">Retail</a><a href="#loans">SME</a><a href="#contact">Corporate</a></div>
+    <div class="right">
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>16221</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>Astha</span>
+    </div>
+  </div>
+</div>
+
+<header class="main">
+  <div class="wrap">
+    <a class="brand" href="#top"><span class="word">BRAC <i>BANK</i></span><span class="tag">DEMO</span></a>
+    <nav class="links">
+      <a href="#accounts">Accounts</a><a href="#cards">Cards</a><a href="#loans">Loans</a><a href="#premium">Premium Banking</a><a href="#astha">Digital</a><a href="#contact">Contact</a>
+    </nav>
+    <div class="hdr-cta"><button class="btn btn-blue" data-open-chat><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Ask AI</button></div>
+  </div>
+</header>
+
+<div class="hero" id="top">
+  <div class="arc"></div><div class="arc two"></div>
+  <div class="wrap">
+    <div>
+      <div class="eyebrow">PERSONAL BANKING</div>
+      <h1>PLAN WELL<span>LIVE WELL</span></h1>
+      <p class="lead">Secure your tomorrow with a savings account that grows with you. Questions about accounts, cards, loans or lounges? Our AI assistant answers in English and Bangla, day and night.</p>
+      <div class="ctas">
+        <a class="btn btn-white" href="#accounts">Explore accounts</a>
+        <button class="btn btn-line" data-open-chat>Ask our AI assistant</button>
+      </div>
+    </div>
+    <div class="cardvis" aria-hidden="true">
+      <div class="ccard back"><div class="nm">BRAC BANK</div><div class="tier">PREMIUM</div></div>
+      <div class="ccard front">
+        <div class="nm">BRAC BANK</div><div class="tier">PLATINUM</div>
+        <div class="chip"></div>
+        <div class="num">•••• •••• •••• 2026</div>
+        <div class="row"><span>CARD HOLDER</span><span>VALID 12/30</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="needs">
+  <div class="wrap">
+    <div class="box">
+      <a href="#accounts"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M2 21h20M12 3l9 5H3z"/></svg></span>Accounts</a>
+      <a href="#cards"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg></span>Cards</a>
+      <a href="#loans"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6"/></svg></span>Loans</a>
+      <a href="#accounts"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>Deposits</a>
+      <a href="#premium"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"/></svg></span>Premium</a>
+    </div>
+    <small>YOUR NEEDS</small>
+  </div>
+</div>
+
+<section id="accounts">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>ACCOUNTS AND<span>DEPOSITS</span></h2>
+      <p>Everyday banking, savings for the future and deposits that work harder for you.</p>
+    </div>
+    <div class="grid3">
+      <div class="tile"><span class="bar" style="background:var(--blue)"></span><h3>Savings Account</h3><p>Build a habit of saving with an account that grows with you, with Astha app access from day one.</p><a class="more" href="#" data-ask="What do I need to open a savings account?">Ask about it <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+      <div class="tile"><span class="bar" style="background:var(--pink)"></span><h3>TARA</h3><p>Banking designed for women, with accounts, loans and privileges built around her goals.</p><a class="more" href="#" data-ask="What is TARA account?">Ask about it <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+      <div class="tile"><span class="bar" style="background:var(--teal)"></span><h3>Fixed Deposit</h3><p>Live life with peace of mind and enjoy more with attractive fixed deposit rates.</p><a class="more" href="#" data-ask="FD te koto interest pabo?">Ask about it <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+      <div class="tile"><span class="bar" style="background:var(--orange)"></span><h3>Shonchoy DPS</h3><p>Move ahead with small savings. A monthly deposit scheme that builds security step by step.</p><a class="more" href="#" data-ask="How does Shonchoy DPS work?">Ask about it <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+      <div class="tile"><span class="bar" style="background:var(--navy)"></span><h3>Current Account</h3><p>For daily transactions, salaries and payments, with cheque book and debit card.</p><a class="more" href="#" data-ask="Current account khulte ki lagbe?">Ask about it <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+      <div class="tile"><span class="bar" style="background:var(--sky)"></span><h3>Bond</h3><p>Bond products for long-term savings and stable returns.</p><a class="more" href="#" data-ask="Tell me about bond investment options">Ask about it <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+    </div>
+  </div>
+</section>
+
+<section id="cards" class="tint">
+  <div class="wrap cards-band">
+    <div>
+      <div class="sec-head" style="margin-bottom:0"><h2>CARDS FOR<span>EVERY LIFESTYLE</span></h2></div>
+      <ul>
+        <li><span class="dot" style="background:var(--blue)"></span><div><b>Credit Cards</b><span>Spend now and pay later, with EMI options and lifestyle offers.</span></div></li>
+        <li><span class="dot" style="background:var(--teal)"></span><div><b>Debit Cards</b><span>Linked to your account for shopping, ATM withdrawals and online payments.</span></div></li>
+        <li><span class="dot" style="background:var(--orange)"></span><div><b>Card offers</b><span>Discounts at restaurants, hotels, hospitals and travel partners.</span></div></li>
+      </ul>
+    </div>
+    <div class="ask-card">
+      <h3>Not sure which card suits you?</h3>
+      <p>Tell the assistant how you spend and travel. It recommends a card from the published features, and counts the lounge visits you have left.</p>
+      <div class="chips">
+        <button class="chip" data-ask="Which credit card is suitable for me? I travel abroad twice a year.">Which card suits me?</button>
+        <button class="chip" data-ask="I have used the lounge 3 times this year. How many visits are left?">How many lounge visits are left?</button>
+        <button class="chip" data-ask="Credit card er annual fee koto?">Credit card er fee koto?</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="loans">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>LOANS THAT<span>MOVE YOU AHEAD</span></h2>
+      <p>From your own home to your growing business, loans designed to support you every step of the way.</p>
+    </div>
+    <div class="grid4">
+      <div class="tile"><span class="bar" style="background:var(--blue)"></span><h3>Home Loan</h3><p>Own home, sweet home. Get an easy loan for your own home.</p><a class="more" href="#" data-ask="Home loan er jonno ki ki document lagbe?">Ask about it <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+      <div class="tile"><span class="bar" style="background:var(--teal)"></span><h3>Personal Loan</h3><p>For weddings, education, travel or a home upgrade, with simple monthly instalments.</p><a class="more" href="#" data-ask="Am I eligible for a personal loan?">Ask about it <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+      <div class="tile"><span class="bar" style="background:var(--orange)"></span><h3>Auto Loan</h3><p>Drive home your car with simple monthly instalments.</p><a class="more" href="#" data-ask="Car loan nite chai, ki korte hobe?">Ask about it <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+      <div class="tile"><span class="bar" style="background:var(--pink)"></span><h3>SME Loan</h3><p>Effort and courage, backed by a loan designed to support your business.</p><a class="more" href="#" data-ask="What SME loans do you offer?">Ask about it <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+    </div>
+  </div>
+</section>
+
+<section id="premium" class="premium">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>EXCEEDING<span>PREMIUM STANDARDS</span></h2>
+      <p>Experience exclusive privileges with Premium Banking, from a dedicated relationship manager to luxurious lounges across the country.</p>
+    </div>
+    <div class="priv">
+      <div>Dedicated Relationship Manager<small>One point of contact for all your banking</small></div>
+      <div>Luxurious Lounges<small>Bank in comfort at Premium Banking lounges</small></div>
+      <div>Preferential Fees and Charges<small>Benefits on selected services</small></div>
+      <div>One-Stop Service<small>Accounts, cards, loans and investments together</small></div>
+      <div>Doorstep Service<small>Banking that comes to you</small></div>
+      <div>Lifestyle Benefits<small>Hotels, restaurants, hospitals and travel</small></div>
+      <div>Preferential Queue<small>Less waiting at branches</small></div>
+      <div>Family Banking<small>Privileges shared with your family</small></div>
+    </div>
+    <div class="props">
+      <span>Premium Banking</span><span>Premium Banking PLUS</span><span>TARA Premium Banking</span><span>Premium Banking Senior</span><span>Family Banking</span>
+    </div>
+    <div class="lounge-head">
+      <h3>Lounge locations</h3>
+      <div class="seg-ctl" role="tablist">
+        <button class="on" data-city="all">All</button><button data-city="Dhaka">Dhaka</button><button data-city="Chattogram">Chattogram</button>
+      </div>
+    </div>
+    <div class="lounges" id="lounges"></div>
+    <p class="lounge-note">Ask the assistant for the nearest lounge, opening hours or how to become a Premium Banking customer.</p>
+  </div>
+</section>
+
+<section id="astha">
+  <div class="wrap astha">
+    <div class="phone" aria-hidden="true">
+      <div class="scr">
+        <div class="ttl">Astha</div>
+        <div class="bal"><small>SAVINGS ACCOUNT</small><div>Tk ••••••</div></div>
+        <div class="acts"><span>Fund transfer</span><span>Card bill</span><span>Utility bill</span><span>Mobile wallet</span><span>Top-up</span><span>Statements</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="sec-head" style="margin-bottom:0"><h2>BANK SMART<span>WITH ASTHA</span></h2></div>
+      <ul class="checks">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5L20 7"/></svg>Manage accounts and make real-time fund transfers to accounts and mobile wallets.</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5L20 7"/></svg>Pay credit card bills and utility bills in a few taps.</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5L20 7"/></svg>Self-register from wherever you are.</li>
+      </ul>
+      <div class="chips">
+        <button class="chip light" data-ask="Astha app e kivabe register korbo?">Astha app e kivabe register korbo?</button>
+        <button class="chip light" data-ask="I forgot my Astha password">I forgot my Astha password</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="contact" class="tint">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>WE ARE<span>HERE FOR YOU</span></h2>
+      <p>Talk to us any time, or ask the AI assistant at the bottom right of this page.</p>
+    </div>
+    <div class="contact">
+      <div class="tile"><span class="bar" style="background:var(--blue)"></span><h3>24/7 Call Center</h3><b>16221</b><p>Call any time, day or night.</p></div>
+      <div class="tile"><span class="bar" style="background:var(--teal)"></span><h3>Head Office</h3><p>BRAC Bank PLC, Anik Tower, 220/B, Tejgaon-Gulshan Link Road, Tejgaon, Dhaka-1208</p></div>
+      <div class="tile"><span class="bar" style="background:var(--orange)"></span><h3>AI Assistant</h3><p>Instant answers on accounts, cards, loans and lounges, in English and Bangla. It never asks for your PIN, OTP or card number.</p><button class="btn btn-blue" style="align-self:flex-start" data-open-chat>Start a chat</button></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="cols">
+      <div><h4>BRAC BANK <span style="color:var(--orange)">DEMO</span></h4><p>A demonstration of an AI website assistant for retail banking customers.</p></div>
+      <div><h4>Banking</h4><ul><li>Accounts</li><li>Cards</li><li>Loans</li><li>Deposits</li></ul></div>
+      <div><h4>Services</h4><ul><li>Premium Banking</li><li>TARA</li><li>Astha</li><li>SME Banking</li></ul></div>
+      <div><h4>Contact</h4><ul><li>Call center: 16221</li><li>SWIFT: BRAKBDDH</li></ul></div>
+    </div>
+    <div class="demo-note">
+      <span><span class="badge">DEMO WEBSITE.</span> Built by Oleyn Limited to demonstrate the Shrobon AI assistant. Not the official BRAC Bank website and not operated by BRAC Bank PLC. Product names and lounge locations are taken from bracbank.com for illustration.</span>
+      <span>AI assistant powered by Shrobon</span>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // Lounge list (from bracbank.com/en/premium-banking, 2 Dec 2026)
+  var LOUNGES = [
+    ["Banani","Kamal Ataturk Avenue, Banani","Dhaka"],
+    ["Banani-11","Sheltech Northern Star Tower, Road-11, Banani","Dhaka"],
+    ["Gulshan","Gulshan Avenue, Gulshan-1","Dhaka"],
+    ["North Gulshan","Navana Pristine Pavilion, Gulshan-2","Dhaka"],
+    ["Gulshan North Avenue","Rangs Arcade, Road-153, Gulshan","Dhaka"],
+    ["Dhanmondi","Bay Park Height, Mirpur Road, Dhanmondi","Dhaka"],
+    ["Dhanmondi 27","BTI Lake Palisade, Road-27, Dhanmondi","Dhaka"],
+    ["Elephant Road","Akram Serenity, Old Elephant Road, New Market","Dhaka"],
+    ["Kawran Bazar","Borak Zahir Tower 1, Kawran Bazar","Dhaka"],
+    ["Mirpur","Road-03, Block-A, Section-11, Mirpur","Dhaka"],
+    ["Moghbazar","Outer Circular Road, Boro Moghbazar","Dhaka"],
+    ["Mohakhali","Navana Yusuf Infinity, Mohakhali","Dhaka"],
+    ["Motijheel","Khan Mansion, 107 Motijheel C/A","Dhaka"],
+    ["CDA Avenue","Hosna Kalam Complex, East Nasirabad","Chattogram"],
+    ["Khulshi","Triangle Tower, Zakir Hossain Road, Khulshi","Chattogram"]
+  ];
+  function renderLounges(city){
+    var el = document.getElementById('lounges');
+    el.innerHTML = LOUNGES.filter(function(l){return city==='all'||l[2]===city;}).map(function(l){
+      return '<div class="lounge"><em>'+l[2].toUpperCase()+'</em><b>'+l[0]+' Premium Banking Lounge</b><span>'+l[1]+'</span></div>';
+    }).join('');
+  }
+  renderLounges('all');
+  document.querySelectorAll('.seg-ctl button').forEach(function(b){
+    b.addEventListener('click',function(){
+      document.querySelectorAll('.seg-ctl button').forEach(function(x){x.classList.remove('on');});
+      b.classList.add('on'); renderLounges(b.getAttribute('data-city'));
+    });
+  });
+
+  // Chat helpers
+  function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('show');},2600);}
+  function openChat(){ if(window.$chatwoot){ window.$chatwoot.toggle('open'); } else { toast('The assistant is still loading. Try again in a moment.'); } }
+  document.querySelectorAll('[data-open-chat]').forEach(function(b){b.addEventListener('click',function(e){e.preventDefault();openChat();});});
+  document.querySelectorAll('[data-ask]').forEach(function(b){
+    b.addEventListener('click',function(e){
+      e.preventDefault();
+      var q=b.getAttribute('data-ask');
+      if(navigator.clipboard){navigator.clipboard.writeText(q).then(function(){toast('Question copied. Paste it into the chat.');},function(){toast('Ask: '+q);});} else {toast('Ask: '+q);}
+      openChat();
+    });
+  });
+
+  // Shrobon AI website widget (inbox: BRAC Bank Website Demo, staging account 29)
+  window.chatwootSettings = { position: "right", type: "expanded_bubble", launcherTitle: "Ask BRAC Bank AI", locale: "en" };
+  (function(d,t) {
+    var BASE_URL="https://stg-enterprise.shrobon.com";
+    var g=d.createElement(t),s=d.getElementsByTagName(t)[0];
+    g.src=BASE_URL+"/packs/js/sdk.js";
+    g.defer = true;
+    g.async = true;
+    s.parentNode.insertBefore(g,s);
+    g.onload=function(){
+      window.chatwootSDK.run({
+        websiteToken: 'kyxc6UQEUr7E3NQaBJf9E3BC',
+        baseUrl: BASE_URL
+      })
+    }
+  })(document,"script");
+</script>
+</body>
+</html>
