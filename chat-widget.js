@@ -73,6 +73,7 @@
   var S = load();
   S.local = S.local || [];          // local cards: {type, afterId, key}
   S.handoverDone = S.handoverDone || {}; // server message id -> card shown
+  S.doneCards = S.doneCards || {};       // cards whose form was submitted
   function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) {} }
   var server = [];                 // server messages (sorted by id)
   var pending = [];                // local outgoing not yet acknowledged
@@ -227,7 +228,7 @@
       h.push('<div class="bai-chips">' + t("chips").map(function (c) { return '<button class="bai-chip" type="button">' + esc(c) + "</button>"; }).join("") + "</div>");
     }
     var lastCardIndex = -1;
-    S.local.forEach(function (l, i) { if (l.type === "handover" || l.type === "timeout" || l.type === "collect") lastCardIndex = i; });
+    S.local.forEach(function (l, i) { if ((l.type === "handover" || l.type === "timeout" || l.type === "collect") && !S.doneCards[l.key]) lastCardIndex = i; });
     function locals(afterId) {
       S.local.forEach(function (l, i) {
         if (l.afterId !== afterId) return;
@@ -325,10 +326,8 @@
           }
         } else if (m.message_type === 1 && isFallbackText(c) && !S.handoverDone[m.id]) {
           S.handoverDone[m.id] = 1; // AI stays on: keep typing for later questions
-          if (!recentlySubmitted || !S.details) {
-            var prevF = server.filter(function (x) { return x.id < m.id; });
-            addLocal({ type: "handover", afterId: prevF.length ? prevF[prevF.length - 1].id : null, key: "f" + m.id, hideMsg: m.id });
-          }
+          var prevF = server.filter(function (x) { return x.id < m.id; });
+          addLocal({ type: "handover", afterId: prevF.length ? prevF[prevF.length - 1].id : null, key: "f" + m.id, hideMsg: m.id });
         } else if (m.message_type === 1 && asksForDetails(c) && !S.handoverDone[m.id] && !recentlySubmitted) {
           S.handoverDone[m.id] = 1;
           addLocal({ type: "collect", afterId: m.id, key: "c" + m.id });
@@ -374,6 +373,7 @@
       .then(function () { return req("POST", msgsPath(), { content: "[Callback request] Name: " + name + " | Mobile: " + ph.local }).then(function (m) { upsert(m); }); })
       .then(function () {
         S.details = { name: name, last4: ph.local.slice(-4), at: Date.now() }; S.formOpen = false; S.draft = null;
+        S.doneCards[form.getAttribute("data-key")] = 1;
         addLocal({ type: "thanks", afterId: lastServerId(), text: T[lang()].thanks(name, ph.local), key: "th" + Date.now() });
         render();
       })
@@ -391,7 +391,7 @@
   $(".bai-close").addEventListener("click", function () { setOpen(false); });
   $(".bai-new").addEventListener("click", function () {
     if (!window.confirm(t("newChatConfirm"))) return;
-    var keepLang = S.lang; S = { local: [], handoverDone: {}, lang: keepLang }; save();
+    var keepLang = S.lang; S = { local: [], handoverDone: {}, doneCards: {}, lang: keepLang }; save();
     server = []; pending = []; waiting = null; render();
   });
   ta.addEventListener("input", function () { sendBtn.disabled = !ta.value.trim(); ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 110) + "px"; });
