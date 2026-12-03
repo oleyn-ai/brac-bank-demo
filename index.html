@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BRAC Bank | AI Assistant Demo</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="description" content="Demonstration website showing the Shrobon AI assistant answering BRAC Bank customer questions. Not the official BRAC Bank website.">
+<meta name="description" content="Demonstration website showing an AI assistant answering BRAC Bank customer questions. Not the official BRAC Bank website.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -235,10 +235,11 @@
     .needs a{font-size:10.5px}
   }
 </style>
+<link rel="stylesheet" href="chat-widget.css?v=202612030937">
 </head>
 <body>
 
-<div class="demo-strip"><b>Demonstration site.</b> Built by Oleyn to show the Shrobon AI assistant. This is not the official BRAC Bank website.</div>
+<div class="demo-strip"><b>Demonstration site.</b> Built by Oleyn to show an AI website assistant. This is not the official BRAC Bank website.</div>
 
 <div class="util">
   <div class="wrap">
@@ -428,8 +429,8 @@
       <div><h4>Contact</h4><ul><li>Call center: 16221</li><li>SWIFT: BRAKBDDH</li></ul></div>
     </div>
     <div class="demo-note">
-      <span><span class="badge">DEMO WEBSITE.</span> Built by Oleyn Limited to demonstrate the Shrobon AI assistant. Not the official BRAC Bank website and not operated by BRAC Bank PLC. Product names and lounge locations are taken from bracbank.com for illustration.</span>
-      <span>AI assistant powered by Shrobon</span>
+      <span><span class="badge">DEMO WEBSITE.</span> Built by Oleyn Limited to demonstrate an AI website assistant. Not the official BRAC Bank website and not operated by BRAC Bank PLC. Product names and lounge locations are taken from bracbank.com for illustration.</span>
+      <span>AI assistant by Oleyn</span>
     </div>
   </div>
 </footer>
@@ -469,35 +470,19 @@
     });
   });
 
-  // Chat helpers
+  // Chat helpers: the custom BRAC AI widget (chat-widget.js) exposes window.BRACChat
   function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('show');},2600);}
-  function openChat(){ if(window.$chatwoot){ window.$chatwoot.toggle('open'); } else { toast('The assistant is still loading. Try again in a moment.'); } }
+  function openChat(){ if(window.BRACChat){ window.BRACChat.open(); } else { toast('The assistant is still loading. Try again in a moment.'); } }
   document.querySelectorAll('[data-open-chat]').forEach(function(b){b.addEventListener('click',function(e){e.preventDefault();openChat();});});
   document.querySelectorAll('[data-ask]').forEach(function(b){
     b.addEventListener('click',function(e){
       e.preventDefault();
       var q=b.getAttribute('data-ask');
-      if(navigator.clipboard){navigator.clipboard.writeText(q).then(function(){toast('Question copied. Paste it into the chat.');},function(){toast('Ask: '+q);});} else {toast('Ask: '+q);}
-      openChat();
+      if(window.BRACChat){ window.BRACChat.ask(q); } else { toast('The assistant is still loading. Try again in a moment.'); }
     });
   });
-
-  // Shrobon AI website widget (inbox 767 "BRAC Bank Website Demo", production account 270)
-  window.chatwootSettings = { position: "right", type: "expanded_bubble", launcherTitle: "Ask BRAC Bank AI", locale: "en" };
-  (function(d,t) {
-    var BASE_URL="https://enterprise.shrobon.com";
-    var g=d.createElement(t),s=d.getElementsByTagName(t)[0];
-    g.src=BASE_URL+"/packs/js/sdk.js";
-    g.defer = true;
-    g.async = true;
-    s.parentNode.insertBefore(g,s);
-    g.onload=function(){
-      window.chatwootSDK.run({
-        websiteToken: 'YZGDjjtiLYuvHi9uie22fWYX',
-        baseUrl: BASE_URL
-      })
-    }
-  })(document,"script");
 </script>
+<script>window.BRAC_CHAT_CONFIG={base:"https://enterprise.shrobon.com",inbox:"9FuJ8hn82A4A8z1Mr7Vssj3r",avatar:"brac-ai.png"};</script>
+<script src="chat-widget.js?v=202612030937" defer></script>
 </body>
 </html>
