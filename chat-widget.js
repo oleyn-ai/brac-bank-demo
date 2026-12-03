@@ -72,13 +72,24 @@
 
   // ---------- state ----------
   function load() { try { return JSON.parse(localStorage.getItem(LS_KEY)) || {}; } catch (e) { return {}; } }
-  var S = load();
-  S.local = S.local || [];          // local cards: {type, afterId, key}
-  S.handoverDone = S.handoverDone || {}; // server message id -> card shown
-  S.doneCards = S.doneCards || {};       // cards whose form was submitted
-  // older builds guessed handovers from the reply text: drop those cards
-  S.local = S.local.filter(function (l) { return !l.hideMsg && l.type !== "fallback"; });
-  function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) {} }
+  function norm(x) {
+    x = x || {};
+    x.local = x.local || [];               // local cards: {type, afterId, key}
+    x.handoverDone = x.handoverDone || {}; // server message id -> card shown
+    x.doneCards = x.doneCards || {};       // cards whose form was submitted
+    // older builds guessed handovers from the reply text: drop those cards
+    x.local = x.local.filter(function (l) { return !l.hideMsg && l.type !== "fallback"; });
+    return x;                              // x.gen: when this chat was started (newer chat wins across tabs)
+  }
+  var S = norm(load());
+  // Several tabs share one stored chat. A tab never writes over a newer chat started in another tab; it follows it.
+  function save() {
+    try {
+      var cur = load();
+      if (cur.gen && (!S.gen || cur.gen > S.gen)) { adopt(cur); return; }
+      localStorage.setItem(LS_KEY, JSON.stringify(S));
+    } catch (e) {}
+  }
   var server = [];                 // server messages (sorted by id)
   var pending = [];                // local outgoing not yet acknowledged
   var waiting = null;              // { since, afterId }
@@ -151,7 +162,7 @@
     if (starting) return starting;
     starting = (S.source_id ? Promise.resolve() : req("POST", "/contacts", { name: "Website visitor" }).then(function (c) { S.source_id = c.source_id; save(); }))
       .then(function () { return req("POST", "/contacts/" + S.source_id + "/conversations", {}); })
-      .then(function (conv) { S.conversation_id = conv.id; save(); })
+      .then(function (conv) { S.conversation_id = conv.id; S.gen = Date.now(); save(); })
       .finally(function () { starting = null; });
     return starting;
   }
@@ -277,10 +288,12 @@
     if (temp) { p = pending.find(function (x) { return x.temp === temp; }); if (!p) return; p.status = "sending"; }
     else { p = { temp: "t" + Date.now() + Math.random().toString(36).slice(2, 6), text: text, status: "sending" }; pending.push(p); }
     render();
+    var sendCid = null;
     ensureSession()
-      .then(function () { return req("POST", msgsPath(), { content: p.text, echo_id: p.temp }); })
+      .then(function () { sendCid = S.conversation_id; return req("POST", msgsPath(), { content: p.text, echo_id: p.temp }); })
       .then(function (m) {
         pending = pending.filter(function (x) { return x !== p; });
+        if (sendCid !== S.conversation_id) { render(); return; } // another tab switched the chat meanwhile
         upsert(m);
         // after a handover, messages go to human agents: no AI typing indicator or AI timeout
         waiting = S.handedOver ? null : { since: Date.now(), afterId: m.id };
@@ -305,12 +318,15 @@
 
   function poll() {
     if (!S.source_id || !S.conversation_id) { schedule(nextDelay()); return; }
+    var pollCid = S.conversation_id;
     req("GET", msgsPath()).then(function (list) {
+      if (pollCid !== S.conversation_id) return; // the chat changed while this request was out
       var firstLoad = S.seen === undefined;
       var before = S.seen || 0;
       (Array.isArray(list) ? list : (list && list.payload) || []).forEach(upsert);
       var newOut = server.filter(function (m) { return m.id > before && (m.message_type === 1 || m.message_type === 3); });
       if (server.length) { S.seen = Math.max(before, server[server.length - 1].id); save(); }
+      if (pollCid !== S.conversation_id) return; // save() found a newer chat from another tab and switched to it
       newOut.forEach(function (m) {
         var c = m.content || "";
         var recentlySubmitted = S.details && S.details.at && (Date.now() - S.details.at < 10 * 60 * 1000);
@@ -393,7 +409,7 @@
   $(".bai-close").addEventListener("click", function () { setOpen(false); });
   $(".bai-new").addEventListener("click", function () {
     if (!window.confirm(t("newChatConfirm"))) return;
-    var keepLang = S.lang; S = { local: [], handoverDone: {}, doneCards: {}, lang: keepLang }; save();
+    var keepLang = S.lang; S = norm({ lang: keepLang, gen: Date.now() }); save();
     server = []; pending = []; waiting = null; render();
   });
   ta.addEventListener("input", function () { sendBtn.disabled = !ta.value.trim(); ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 110) + "px"; });
@@ -411,6 +427,21 @@
   });
   body.addEventListener("submit", function (e) { var f = e.target.closest(".bai-form"); if (f) { e.preventDefault(); submitDetails(f); } });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && open) setOpen(false); });
+
+  // ---------- other tabs ----------
+  function adopt(next) {
+    next = norm(next);
+    var sameChat = !!next.conversation_id && next.conversation_id === S.conversation_id && next.source_id === S.source_id;
+    S = next;
+    if (!sameChat) { server = []; pending = []; waiting = null; unread = 0; }
+    lastSig = ""; paintStatic(); paintBadge(); render(true);
+    schedule(S.source_id && S.conversation_id ? 300 : nextDelay());
+  }
+  window.addEventListener("storage", function (e) {
+    if (e.key !== null && e.key !== LS_KEY) return; // null = storage cleared
+    if (e.storageArea && e.storageArea !== localStorage) return;
+    adopt(load());
+  });
 
   window.BRACChat = {
     open: function () { setOpen(true); },
