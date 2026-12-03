@@ -9,7 +9,7 @@
   var API = CFG.base.replace(/\/$/, "") + "/public/api/v1/inboxes/" + CFG.inbox;
   var AVATAR = CFG.avatar || "brac-ai.png";
   var LS_KEY = "brac_ai_chat_v1_" + CFG.inbox.slice(0, 8);
-  var REPLY_TIMEOUT_MS = CFG.replyTimeoutMs || 75000;
+  var REPLY_TIMEOUT_MS = CFG.replyTimeoutMs || 60000; // no reply in a minute: offer a call back
   var FAST_POLL = 2000, IDLE_POLL = 6000, CLOSED_POLL = 15000;
   // The bot posts the account's handover text when the AI hands over. Recognise it (any language we set).
   var HANDOVER_MARKERS = [
@@ -38,7 +38,6 @@
       haveNumber: function (l4) { return "Dear Valued Customer, we don't have an answer to your query right now. One of our agents will contact you at your number ending " + l4 + " shortly."; },
       otherNumber: "Use a different number",
       collect: "Share your details below and our team will contact you.",
-      fallbackAsk: "Would you like one of our agents to contact you? Please share your name and phone number.",
       haveNumberShort: function (l4) { return "One of our agents can contact you at your number ending " + l4 + "."; },
       cardWarn: "For your safety, this message was not sent. Never share your card number, PIN or OTP with anyone, including BRAC AI. For card issues call 16221.",
       sendFail: "Not sent. Tap to retry.", startFail: "We couldn't connect right now. Please try again, or call 16221 (24/7).",
@@ -63,7 +62,6 @@
       haveNumber: function (l4) { return "সম্মানিত গ্রাহক, এই মুহূর্তে আপনার প্রশ্নের উত্তর আমাদের কাছে নেই। আমাদের একজন প্রতিনিধি শীঘ্রই আপনার ..." + l4 + " নম্বরে যোগাযোগ করবেন।"; },
       otherNumber: "অন্য নম্বর দিন",
       collect: "নিচে আপনার তথ্য দিন, আমাদের টিম আপনার সাথে যোগাযোগ করবে।",
-      fallbackAsk: "আমাদের একজন প্রতিনিধি কি আপনার সাথে যোগাযোগ করবেন? অনুগ্রহ করে আপনার নাম ও ফোন নম্বর দিন।",
       haveNumberShort: function (l4) { return "আমাদের একজন প্রতিনিধি আপনার ..." + l4 + " নম্বরে যোগাযোগ করতে পারবেন।"; },
       cardWarn: "আপনার নিরাপত্তার জন্য বার্তাটি পাঠানো হয়নি। কার্ড নম্বর, পিন বা ওটিপি কারো সাথে শেয়ার করবেন না, BRAC AI-এর সাথেও নয়। কার্ড সংক্রান্ত সমস্যায় 16221 নম্বরে কল করুন।",
       sendFail: "পাঠানো যায়নি। আবার চেষ্টা করতে চাপুন।", startFail: "এই মুহূর্তে সংযোগ দেওয়া যাচ্ছে না। আবার চেষ্টা করুন অথবা 16221 (২৪/৭) নম্বরে কল করুন।",
@@ -78,7 +76,8 @@
   S.local = S.local || [];          // local cards: {type, afterId, key}
   S.handoverDone = S.handoverDone || {}; // server message id -> card shown
   S.doneCards = S.doneCards || {};       // cards whose form was submitted
-  S.local.forEach(function (l) { if (l.hideMsg) { l.type = "fallback"; l.afterId = l.hideMsg; delete l.hideMsg; } });
+  // older builds guessed handovers from the reply text: drop those cards
+  S.local = S.local.filter(function (l) { return !l.hideMsg && l.type !== "fallback"; });
   function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) {} }
   var server = [];                 // server messages (sorted by id)
   var pending = [];                // local outgoing not yet acknowledged
@@ -131,22 +130,6 @@
     return "";
   }
   // the AI confirms recorded details after our form already thanked the customer: hide that duplicate
-  // the AI's no-answer fallback and human-request replies: for the customer this is the handover moment
-  function isFallbackText(c) {
-    var x = c || "";
-    return /(don't|do not|doesn't|does not) have (any )?(confirmed|verified|exact|specific|enough) (information|details)/i.test(x) ||
-      /no confirmed information|our team will also review this chat/i.test(x) ||
-      /নিশ্চিত[^।]{0,25}নেই|টিমও এই চ্যাটটি দেখবে/.test(x);
-  }
-  // a "pure" fallback: the no-answer line with no real content (no product page link, short).
-  // A partial answer such as "I don't have confirmed information on your eligibility; it depends on ... see <product link>" is NOT a handover.
-  function isPureFallback(c) {
-    var x = String(c || "");
-    if (!isFallbackText(x)) return false;
-    if (/bracbank\.com\/[a-z0-9]/i.test(x)) return false;
-    var plain = x.replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim();
-    return plain.length <= 330;
-  }
   function isRecordedThanks(c) { return /recorded your details|তথ্যগুলো আমরা সংগ্রহ/i.test(c || ""); }
   function displayIncoming(c) { return String(c || "").replace(/^\[Callback request\]\s*/, ""); }
   function isHandoverText(c) { var low = (c || "").toLowerCase(); return HANDOVER_MARKERS.some(function (m) { return low.indexOf(m.toLowerCase()) !== -1; }); }
@@ -213,7 +196,7 @@
   }
 
   function handoverCard(key, kind) {
-    var text = kind === "timeout" ? t("timeout") : kind === "collect" ? t("collect") : kind === "fallback" ? t("fallbackAsk") : t("handover");
+    var text = kind === "timeout" ? t("timeout") : kind === "collect" ? t("collect") : t("handover");
     var submitted = S.details && !S.formOpen;
     if (submitted) {
       var have = (kind === "handover" || kind === "timeout") ? T[lang()].haveNumber(S.details.last4) : T[lang()].haveNumberShort(S.details.last4);
@@ -243,7 +226,7 @@
       h.push('<div class="bai-chips">' + t("chips").map(function (c) { return '<button class="bai-chip" type="button">' + esc(c) + "</button>"; }).join("") + "</div>");
     }
     var lastCardIndex = -1;
-    var CARD = { handover: 1, timeout: 1, collect: 1, fallback: 1 };
+    var CARD = { handover: 1, timeout: 1, collect: 1 };
     S.local.forEach(function (l, i) { if (CARD[l.type] && !S.doneCards[l.key]) lastCardIndex = i; });
     function locals(afterId) {
       S.local.forEach(function (l, i) {
@@ -333,22 +316,29 @@
         var recentlySubmitted = S.details && S.details.at && (Date.now() - S.details.at < 10 * 60 * 1000);
         if (isHandoverText(c) && !S.handoverDone[m.id]) {
           S.handoverDone[m.id] = 1; S.handedOver = true;
-          if (!recentlySubmitted) { // details just given: the thank-you is already on screen, do not ask again
-            var prev = server.filter(function (x) { return x.id < m.id; });
+          var prev = server.filter(function (x) { return x.id < m.id; });
+          var prevBot = prev.filter(function (x) { return x.message_type === 1 && !isHandoverText(x.content); }).slice(-1)[0];
+          // the AI's own reply already asked for name and mobile, and its form is on screen: no second card
+          var formShown = prevBot && S.local.some(function (l) { return l.type === "collect" && l.afterId === prevBot.id; });
+          if (!recentlySubmitted && !formShown) { // details just given: the thank-you is already on screen, do not ask again
             addLocal({ type: "handover", afterId: prev.length ? prev[prev.length - 1].id : null, key: "h" + m.id });
           }
-        } else if (m.message_type === 1 && isPureFallback(c) && !S.handoverDone[m.id]) {
-          S.handoverDone[m.id] = 1; // AI stays on: keep typing for later questions
-          addLocal({ type: "fallback", afterId: m.id, key: "f" + m.id });
         } else if (m.message_type === 1 && asksForDetails(c) && !S.handoverDone[m.id] && !recentlySubmitted) {
           S.handoverDone[m.id] = 1;
           addLocal({ type: "collect", afterId: m.id, key: "c" + m.id });
+        }
+        // a late AI reply after our timeout card: Shrobon did not hand over, so keep the typing indicator for later questions
+        // and retire the unanswered timeout card, since the customer has the answer now
+        if (S.handedOver === "timeout" && m.message_type === 1 && !(m.sender && m.sender.type === "user") && !isHandoverText(c)) {
+          S.handedOver = false;
+          S.local = S.local.filter(function (l) { return !(l.type === "timeout" && !S.doneCards[l.key]); });
+          save();
         }
         if (!open && !firstLoad) unread++;
       });
       if (waiting && server.some(function (m) { return m.id > waiting.afterId && (m.message_type === 1 || m.message_type === 3); })) waiting = null;
       if (waiting && Date.now() - waiting.since > REPLY_TIMEOUT_MS) {
-        S.handedOver = true;
+        S.handedOver = "timeout";
         addLocal({ type: "timeout", afterId: lastServerId(), key: "to" + Date.now() });
         waiting = null;
       }
