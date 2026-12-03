@@ -38,6 +38,8 @@
       haveNumber: function (l4) { return "Dear Valued Customer, we don't have an answer to your query right now. One of our agents will contact you at your number ending " + l4 + " shortly."; },
       otherNumber: "Use a different number",
       collect: "Share your details below and our team will contact you.",
+      fallbackAsk: "Would you like one of our agents to contact you? Please share your name and phone number.",
+      haveNumberShort: function (l4) { return "One of our agents can contact you at your number ending " + l4 + "."; },
       cardWarn: "For your safety, this message was not sent. Never share your card number, PIN or OTP with anyone, including BRAC AI. For card issues call 16221.",
       sendFail: "Not sent. Tap to retry.", startFail: "We couldn't connect right now. Please try again, or call 16221 (24/7).",
       newChat: "Start a new chat", newChatConfirm: "Start a new chat? This conversation will be cleared from this screen.",
@@ -61,6 +63,8 @@
       haveNumber: function (l4) { return "সম্মানিত গ্রাহক, এই মুহূর্তে আপনার প্রশ্নের উত্তর আমাদের কাছে নেই। আমাদের একজন প্রতিনিধি শীঘ্রই আপনার ..." + l4 + " নম্বরে যোগাযোগ করবেন।"; },
       otherNumber: "অন্য নম্বর দিন",
       collect: "নিচে আপনার তথ্য দিন, আমাদের টিম আপনার সাথে যোগাযোগ করবে।",
+      fallbackAsk: "আমাদের একজন প্রতিনিধি কি আপনার সাথে যোগাযোগ করবেন? অনুগ্রহ করে আপনার নাম ও ফোন নম্বর দিন।",
+      haveNumberShort: function (l4) { return "আমাদের একজন প্রতিনিধি আপনার ..." + l4 + " নম্বরে যোগাযোগ করতে পারবেন।"; },
       cardWarn: "আপনার নিরাপত্তার জন্য বার্তাটি পাঠানো হয়নি। কার্ড নম্বর, পিন বা ওটিপি কারো সাথে শেয়ার করবেন না, BRAC AI-এর সাথেও নয়। কার্ড সংক্রান্ত সমস্যায় 16221 নম্বরে কল করুন।",
       sendFail: "পাঠানো যায়নি। আবার চেষ্টা করতে চাপুন।", startFail: "এই মুহূর্তে সংযোগ দেওয়া যাচ্ছে না। আবার চেষ্টা করুন অথবা 16221 (২৪/৭) নম্বরে কল করুন।",
       newChat: "নতুন চ্যাট শুরু করুন", newChatConfirm: "নতুন চ্যাট শুরু করবেন? এই কথোপকথনটি এই স্ক্রিন থেকে মুছে যাবে।",
@@ -74,6 +78,7 @@
   S.local = S.local || [];          // local cards: {type, afterId, key}
   S.handoverDone = S.handoverDone || {}; // server message id -> card shown
   S.doneCards = S.doneCards || {};       // cards whose form was submitted
+  S.local.forEach(function (l) { if (l.hideMsg) { l.type = "fallback"; l.afterId = l.hideMsg; delete l.hideMsg; } });
   function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) {} }
   var server = [];                 // server messages (sorted by id)
   var pending = [];                // local outgoing not yet acknowledged
@@ -132,6 +137,15 @@
     return /(don't|do not|doesn't|does not) have (any )?(confirmed|verified|exact|specific|enough) (information|details)/i.test(x) ||
       /no confirmed information|our team will also review this chat/i.test(x) ||
       /নিশ্চিত[^।]{0,25}নেই|টিমও এই চ্যাটটি দেখবে/.test(x);
+  }
+  // a "pure" fallback: the no-answer line with no real content (no product page link, short).
+  // A partial answer such as "I don't have confirmed information on your eligibility; it depends on ... see <product link>" is NOT a handover.
+  function isPureFallback(c) {
+    var x = String(c || "");
+    if (!isFallbackText(x)) return false;
+    if (/bracbank\.com\/[a-z0-9]/i.test(x)) return false;
+    var plain = x.replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim();
+    return plain.length <= 330;
   }
   function isRecordedThanks(c) { return /recorded your details|তথ্যগুলো আমরা সংগ্রহ/i.test(c || ""); }
   function displayIncoming(c) { return String(c || "").replace(/^\[Callback request\]\s*/, ""); }
@@ -199,10 +213,11 @@
   }
 
   function handoverCard(key, kind) {
-    var text = kind === "timeout" ? t("timeout") : kind === "collect" ? t("collect") : t("handover");
+    var text = kind === "timeout" ? t("timeout") : kind === "collect" ? t("collect") : kind === "fallback" ? t("fallbackAsk") : t("handover");
     var submitted = S.details && !S.formOpen;
     if (submitted) {
-      return '<div class="bai-card" data-card="' + esc(key) + '"><p>' + esc(T[lang()].haveNumber(S.details.last4)) + '</p><button class="bai-link" type="button" data-other="' + esc(key) + '">' + esc(t("otherNumber")) + "</button></div>";
+      var have = (kind === "handover" || kind === "timeout") ? T[lang()].haveNumber(S.details.last4) : T[lang()].haveNumberShort(S.details.last4);
+      return '<div class="bai-card" data-card="' + esc(key) + '"><p>' + esc(have) + '</p><button class="bai-link" type="button" data-other="' + esc(key) + '">' + esc(t("otherNumber")) + "</button></div>";
     }
     return '<div class="bai-card" data-card="' + esc(key) + '"><p>' + esc(text) + "</p>" +
       '<form class="bai-form" data-key="' + esc(key) + '" novalidate>' +
@@ -228,20 +243,18 @@
       h.push('<div class="bai-chips">' + t("chips").map(function (c) { return '<button class="bai-chip" type="button">' + esc(c) + "</button>"; }).join("") + "</div>");
     }
     var lastCardIndex = -1;
-    S.local.forEach(function (l, i) { if ((l.type === "handover" || l.type === "timeout" || l.type === "collect") && !S.doneCards[l.key]) lastCardIndex = i; });
+    var CARD = { handover: 1, timeout: 1, collect: 1, fallback: 1 };
+    S.local.forEach(function (l, i) { if (CARD[l.type] && !S.doneCards[l.key]) lastCardIndex = i; });
     function locals(afterId) {
       S.local.forEach(function (l, i) {
         if (l.afterId !== afterId) return;
-        if (l.type === "handover" || l.type === "timeout" || l.type === "collect") { if (i === lastCardIndex) h.push(handoverCard(l.key, l.type)); }
+        if (CARD[l.type]) { if (i === lastCardIndex) h.push(handoverCard(l.key, l.type)); }
         else if (l.type === "thanks") h.push(row("bot", md(l.text)));
         else if (l.type === "warn") h.push(row("bot", md(l.text)));
       });
     }
-    var hidden = {};
-    S.local.forEach(function (l) { if (l.hideMsg) hidden[l.hideMsg] = 1; });
     locals(null);
-    server.forEach(function (m) {
-      if (hidden[m.id]) { locals(m.id); return; }
+    server.forEach(function (m) { // AI replies are never hidden; cards only appear below them
       if (m.message_type === 0) h.push(row("me", md(displayIncoming(m.content))));
       else if (m.message_type === 1 || m.message_type === 3) {
         if (isHandoverText(m.content)) { /* rendered as a card via S.local */ }
@@ -324,10 +337,9 @@
             var prev = server.filter(function (x) { return x.id < m.id; });
             addLocal({ type: "handover", afterId: prev.length ? prev[prev.length - 1].id : null, key: "h" + m.id });
           }
-        } else if (m.message_type === 1 && isFallbackText(c) && !S.handoverDone[m.id]) {
+        } else if (m.message_type === 1 && isPureFallback(c) && !S.handoverDone[m.id]) {
           S.handoverDone[m.id] = 1; // AI stays on: keep typing for later questions
-          var prevF = server.filter(function (x) { return x.id < m.id; });
-          addLocal({ type: "handover", afterId: prevF.length ? prevF[prevF.length - 1].id : null, key: "f" + m.id, hideMsg: m.id });
+          addLocal({ type: "fallback", afterId: m.id, key: "f" + m.id });
         } else if (m.message_type === 1 && asksForDetails(c) && !S.handoverDone[m.id] && !recentlySubmitted) {
           S.handoverDone[m.id] = 1;
           addLocal({ type: "collect", afterId: m.id, key: "c" + m.id });
